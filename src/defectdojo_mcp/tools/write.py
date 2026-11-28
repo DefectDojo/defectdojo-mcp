@@ -154,7 +154,9 @@ def register_write_tools(mcp: MCPServer, app: App) -> None:  # noqa: C901, PLR09
     @mcp.tool(
         title="Import scan",
         description=describe(
-            "Import a scan report into DefectDojo as a new test. Target an existing engagement with "
+            "Import a security scanner report (Trivy, Snyk, Semgrep, ZAP, Burp, Checkmarx, SonarQube, "
+            "Dependabot, Grype, SARIF, CycloneDX and 200+ more; see list_scan_types) into DefectDojo as a new "
+            "test, so its findings are deduplicated and tracked. Target an existing engagement with "
             "engagement_id, or name the product and engagement (product_name or product_id plus "
             "engagement_name). Set auto_create_context=true to create missing product, engagement and "
             "product type. " + file_help + " Returns the new test id and import statistics."
@@ -219,7 +221,8 @@ def register_write_tools(mcp: MCPServer, app: App) -> None:  # noqa: C901, PLR09
     @mcp.tool(
         title="Reimport scan",
         description=describe(
-            "Reimport a newer scan report into an existing test, so DefectDojo can close fixed findings, "
+            "Reimport a newer scan report into an existing test, the usual step in CI or after a re-scan, so "
+            "DefectDojo can close fixed findings, "
             "reactivate returning ones and add new ones. Target the test with test_id, or with product, "
             "engagement and test_title (or scan type) to match. " + file_help + " Returns import statistics. "
             "Afterwards list_test_imports shows exactly what changed."

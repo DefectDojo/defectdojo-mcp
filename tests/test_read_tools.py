@@ -93,6 +93,10 @@ async def test_tool_list_read_only(settings: Settings) -> None:
         "list_test_imports",
         "get_current_user",
         "list_locations",
+        "prioritize_findings",
+        "list_overdue_findings",
+        "get_finding_jira",
+        "get_security_summary",
     }
     assert set(tools) == expected
     for tool in tools.values():

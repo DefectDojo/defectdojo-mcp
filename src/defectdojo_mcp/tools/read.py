@@ -169,8 +169,8 @@ def register_read_tools(mcp: MCPServer, app: App) -> None:  # noqa: C901, PLR091
         title="DefectDojo instance info",
         description=describe(
             "Show which DefectDojo instance this server talks to: URL, version, edition (open source or Pro, "
-            "best effort), the current user, and whether write tools are enabled. Call this first if you are "
-            "unsure what the instance supports."
+            "best effort), the current user, and whether write tools are enabled. Call this first to check the "
+            "connection or if you are unsure what the instance supports."
         ),
         annotations=READ_ONLY,
     )
@@ -211,10 +211,13 @@ def register_read_tools(mcp: MCPServer, app: App) -> None:  # noqa: C901, PLR091
     @mcp.tool(
         title="List findings",
         description=describe(
-            "Search and list findings (vulnerabilities). Filter by product, engagement, test, severity, status "
-            "flags, CVE or other vulnerability id, CWE, title text, component, file path, tags and dates. "
-            "Leave a status flag unset to ignore it. To focus on open issues set active=true. Default order "
-            "is most severe first, then newest.",
+            "Search vulnerabilities (findings) from every scanner imported into DefectDojo. Answers 'are we "
+            "affected by CVE-2026-1234?' (vulnerability_id), 'show the open criticals in product X', 'where do "
+            "we use log4j?' (component_name) and 'what did the scan find in this file?' (file_path). Filter by "
+            "product, engagement, test, severity, status flags, CVE, GHSA or other vulnerability id, CWE, title "
+            "text, component, file path, tags and dates. Leave a status flag unset to ignore it. To focus on "
+            "open issues set active=true. Default order is most severe first, then newest. For 'what should we "
+            "fix first' use prioritize_findings instead.",
             paged=True,
         ),
         annotations=READ_ONLY,
@@ -287,9 +290,9 @@ def register_read_tools(mcp: MCPServer, app: App) -> None:  # noqa: C901, PLR091
     @mcp.tool(
         title="Get finding",
         description=describe(
-            "Get one finding with its full text fields (description, mitigation, impact, steps to reproduce, "
-            "references), vulnerability ids, CWE, file path, component, notes, affected endpoints or locations, "
-            "and its test, engagement and product."
+            "Explain one vulnerability in detail: its full description, mitigation, impact, steps to reproduce "
+            "and references, CVE and other vulnerability ids, CWE, EPSS and KEV data, file path, component, "
+            "notes, affected hosts or URLs, and the test, engagement and product it belongs to."
         ),
         annotations=READ_ONLY,
     )
@@ -356,8 +359,11 @@ def register_read_tools(mcp: MCPServer, app: App) -> None:  # noqa: C901, PLR091
     @mcp.tool(
         title="Finding statistics",
         description=describe(
-            "Count findings by severity and by status for one product, engagement, test, product type, or the "
-            "whole instance. Uses the API's own counts, so numbers are exact and no finding text is returned.",
+            "Count findings by severity and by status (active, verified, mitigated, false positive, risk "
+            "accepted, out of scope, duplicate) for one product, engagement, test, product type, or the whole "
+            "instance. Answers 'how many critical vulnerabilities do we have?'. Uses the API's own counts, so "
+            "numbers are exact and no finding text is returned. For KEV, SLA and EPSS counts use "
+            "get_security_summary.",
             untrusted=False,
         ),
         annotations=READ_ONLY,
@@ -556,8 +562,9 @@ def register_read_tools(mcp: MCPServer, app: App) -> None:  # noqa: C901, PLR091
     @mcp.tool(
         title="List scan types",
         description=describe(
-            "List the scan types this DefectDojo instance can import, for example 'ZAP Scan', 'Trivy Scan' or "
-            "'Generic Findings Import'. Pass a name exactly as listed as scan_type to import_scan or reimport_scan. "
+            "List the 200+ scanner report formats this DefectDojo instance can import, for example 'ZAP Scan', "
+            "'Trivy Scan', 'Semgrep JSON Report', 'SARIF' or 'Generic Findings Import'. Pass a name exactly as "
+            "listed as scan_type to import_scan or reimport_scan. "
             "These are parser names defined by DefectDojo itself, so they are returned as plain text.",
             untrusted=False,
             paged=True,
@@ -590,8 +597,8 @@ def register_read_tools(mcp: MCPServer, app: App) -> None:  # noqa: C901, PLR091
         title="List import history",
         description=describe(
             "List the import and reimport history for a test, newest first. Each entry says how many findings "
-            "were created, closed, reactivated or left untouched, with their ids. Use it to see what changed "
-            "since the last import.",
+            "were created, closed, reactivated or left untouched, with their ids. Answers 'what changed since "
+            "the last scan?' and 'did the fix land?'.",
             paged=True,
         ),
         annotations=READ_ONLY,

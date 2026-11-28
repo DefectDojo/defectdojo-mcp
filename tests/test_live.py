@@ -69,7 +69,7 @@ async def test_every_tool_against_a_real_instance() -> None:  # noqa: PLR0915 - 
 
     async with Client(_server()) as client:
         tools = {t.name for t in (await client.list_tools()).tools}
-        assert len(tools) == 23
+        assert len(tools) == 27
 
         info = _ok(await client.call_tool("get_instance_info", {}))
         assert info["defectdojo_version"] != "unknown"
@@ -253,11 +253,22 @@ async def test_every_tool_against_a_real_instance() -> None:  # noqa: PLR0915 - 
         assert history["count"] >= 2
         assert history["results"][0]["finding_counts"].get("created", 0) >= 1
 
+        ranked = _ok(await client.call_tool("prioritize_findings", {"product_name": product_name}))
+        assert ranked["returned"] >= 1
+        assert all(1 <= r["priority_tier"] <= 6 and r["reasons"] for r in ranked["results"])
+        summary = _ok(await client.call_tool("get_security_summary", {"product_name": product_name}))
+        assert summary["open_total"] >= 1
+        assert sum(summary["open_by_severity"].values()) == summary["open_total"]
+        overdue = await client.call_tool("list_overdue_findings", {"product_name": product_name})
+        assert not overdue.is_error or "outside_of_sla" in overdue.content[0].text  # type: ignore[union-attr]
+        jira = _ok(await client.call_tool("get_finding_jira", {"finding_id": ranked["results"][0]["id"]}))
+        assert jira["linked"] in {True, False}
+
         missing = _err(await client.call_tool("get_finding", {"finding_id": 2_000_000_000}))
         assert "404" in missing
 
         prompts = {p.name for p in (await client.list_prompts()).prompts}
-        assert prompts == {"triage_critical_findings", "summarize_import_changes"}
+        assert prompts == {"triage_critical_findings", "plan_remediation", "summarize_import_changes"}
         triage = await client.get_prompt("triage_critical_findings", {"product": product_name})
         assert product_name in triage.messages[0].content.text  # type: ignore[union-attr]
         changes = await client.get_prompt("summarize_import_changes", {"test_id": str(test_id)})
@@ -271,7 +282,7 @@ async def test_read_only_server_hides_write_tools() -> None:
     async with Client(params) as client:
         tools = {t.name for t in (await client.list_tools()).tools}
         assert "import_scan" not in tools
-        assert len(tools) == 16
+        assert len(tools) == 20
         info = _ok(await client.call_tool("get_instance_info", {}))
         assert info["writes_enabled"] is False
 

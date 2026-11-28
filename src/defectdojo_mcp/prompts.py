@@ -39,6 +39,35 @@ def register_prompts(mcp: MCPServer, *, writes_enabled: bool) -> None:
         )
 
     @mcp.prompt(
+        title="What to fix first",
+        description="Build a short, ranked remediation plan from known-exploited, overdue and high-EPSS findings.",
+    )
+    def plan_remediation(
+        product: Annotated[
+            str, Field(description="Product name or numeric product id. Leave empty for the whole instance.")
+        ] = "",
+        max_findings: Annotated[str, Field(description="How many findings to plan for, default 10.")] = "10",
+    ) -> str:
+        name = product.strip()
+        if not name:
+            target, label = "no scope", "the whole DefectDojo instance"
+        elif name.isdigit():
+            target, label = f"product_id={name}", f"DefectDojo product {name}"
+        else:
+            target, label = f'product_name="{name}"', f"the DefectDojo product {name!r}"
+        return (
+            f"Tell me what to fix first in {label}.\n\n"
+            f"1. Call get_security_summary with {target} for the overall picture.\n"
+            f"2. Call prioritize_findings with {target} and limit={max_findings}.\n"
+            "3. For the top findings, call get_finding for details and get_finding_jira to see whether a "
+            "ticket already exists.\n"
+            "4. Group findings that share a fix (same component upgrade, same file, same root cause) and give "
+            "each group a concrete next step and owner role. Lead with anything known exploited or past SLA.\n"
+            "5. End with a three-line summary a team lead could paste into a standup.\n\n"
+            f"{UNTRUSTED_NOTICE} {change_rule}"
+        )
+
+    @mcp.prompt(
         title="What changed since the last import",
         description="Summarize what the latest import or reimport of a test created, closed or reactivated.",
     )

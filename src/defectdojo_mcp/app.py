@@ -45,6 +45,8 @@ class App:
     transport: Transport = "stdio"
     http_auth: HttpAuth | None = None
     _scan_types: list[str] | None = field(default=None, init=False, repr=False)
+    _finding_filters: frozenset[str] | None = field(default=None, init=False, repr=False)
+    _finding_filters_known: bool = field(default=False, init=False, repr=False)
 
     @property
     def passthrough(self) -> bool:
@@ -85,6 +87,29 @@ class App:
         rows = data.get("results", []) if isinstance(data, dict) else []
         found = sorted({str(r.get("name")) for r in rows if isinstance(r, dict) and r.get("name")})
         return [n for n in found if _PLAIN_NAME.match(n)], "test_types"
+
+    async def finding_filters(self, ctx: Context | None) -> frozenset[str] | None:
+        """Query parameter names the instance's findings list accepts, or None if unknown.
+
+        Read from the OpenAPI schema once and cached. Older DefectDojo releases
+        silently ignore filters they do not know, and newer ones reject them
+        with a 400, so tools check this before sending a newer filter.
+        """
+        if self._finding_filters_known:
+            return self._finding_filters
+        api_key = self.api_key(ctx)
+        try:
+            schema = await self.client.openapi_schema(api_key)
+        except DojoAPIError as exc:
+            raise ToolError(exc.message) from exc
+        names = _finding_filter_names(schema)
+        self._finding_filters = names
+        self._finding_filters_known = True
+        if names is not None and self._scan_types is None:
+            enum = _scan_type_enum(schema)
+            if enum:
+                self._scan_types = enum
+        return names
 
     async def get(
         self, ctx: Context | None, path: str, params: Mapping[str, Any] | None = None, resource: str | None = None
@@ -150,6 +175,23 @@ class App:
             "next_offset": offset + len(results) if has_next else None,
             "results": shaped,
         }
+
+
+def _finding_filter_names(schema: dict[str, Any] | None) -> frozenset[str] | None:
+    if not schema:
+        return None
+    paths = schema.get("paths")
+    if not isinstance(paths, dict):
+        return None
+    for key in ("/api/v2/findings/", "/findings/"):
+        operation = paths.get(key, {}).get("get") if isinstance(paths.get(key), dict) else None
+        if isinstance(operation, dict) and isinstance(operation.get("parameters"), list):
+            return frozenset(
+                str(p["name"])
+                for p in operation["parameters"]
+                if isinstance(p, dict) and p.get("in") == "query" and isinstance(p.get("name"), str)
+            )
+    return None
 
 
 def _scan_type_enum(schema: dict[str, Any] | None) -> list[str]:
