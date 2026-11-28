@@ -105,7 +105,9 @@ def assess(record: dict[str, Any], today: dt.date, epss_threshold: float) -> tup
     3 high EPSS, 4 other Critical or High, 5 anything else past SLA, 6 the rest.
     epss_threshold is a percentile from 0 to 1.
     """
-    severity = str(record.get("severity") or "Info")
+    raw_severity = record.get("severity")
+    # Only a known severity is echoed into the plain-text reasons; anything else is scanner-controlled.
+    severity = raw_severity if isinstance(raw_severity, str) and raw_severity in SEVERITY_RANK else "Unknown"
     sev_rank = SEVERITY_RANK.get(severity, len(SEVERITY_RANK))
     kev = record.get("known_exploited") is True
     ransomware = record.get("ransomware_used") is True
